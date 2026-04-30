@@ -121,4 +121,41 @@ class ProductViewModel(var navController: NavHostController, var context: Contex
 
         return products
     }
+
+    fun updateProduct(productId: String, name: String, price: String, description: String, imageUri: Uri?, oldImageUrl: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val imageUrl = if (imageUri != null) {
+                    uploadToCloudinary(context, imageUri)
+                } else {
+                    oldImageUrl
+                }
+
+                val updateData = Product(productId, name, price, description, imageUrl)
+                databaseReference.child(productId).setValue(updateData).addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        Toast.makeText(context, "Update successful", Toast.LENGTH_SHORT).show()
+                        navController.navigate(ROUTE_LISTPRODUCT)
+                    } else {
+                        Toast.makeText(context, "Update failed", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                CoroutineScope(Dispatchers.Main).launch {
+                    Toast.makeText(context, "Update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    fun deleteProduct(productId: String) {
+        databaseReference.child(productId).removeValue().addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                Toast.makeText(context, "Product deleted", Toast.LENGTH_SHORT).show()
+                navController.navigate(ROUTE_LISTPRODUCT)
+            } else {
+                Toast.makeText(context, "Deletion failed", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 }

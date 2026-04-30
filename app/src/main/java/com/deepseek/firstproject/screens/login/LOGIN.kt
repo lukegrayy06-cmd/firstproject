@@ -2,7 +2,6 @@ package com.deepseek.firstproject.screens.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,15 +39,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.deepseek.firstproject.R
 import com.deepseek.firstproject.data.AuthViewModel
-import com.deepseek.firstproject.navigation.ROUTE_DASHBOARD
 import com.deepseek.firstproject.navigation.ROUTE_REGISTER
 
 @Composable
-fun LoginScreen(navController: NavHostController){
-    Column(modifier = Modifier
-        .fillMaxSize()
-        .background(Color.Gray)
-        .padding(20.dp),
+fun LoginScreen(navController: NavHostController) {
+    // Moved AuthViewModel into a remember block to prevent re-instantiation on every recomposition.
+    // This improves performance and prevents potential issues in Compose Previews.
+    val context = LocalContext.current
+    val authViewModel = remember { AuthViewModel(navController, context) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Gray)
+            .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -66,14 +69,19 @@ fun LoginScreen(navController: NavHostController){
             fontSize = 24.sp
         )
         Spacer(modifier = Modifier.height(20.dp))
+        
+        // Added ContentScale.Crop to ensure the image correctly fills the square bounds 
+        // before being clipped to a circle, fixing the "pill" shape issue.
         Image(
-            painter = painterResource(id=R.drawable.frequency),
+            painter = painterResource(id = R.drawable.frequency),
             contentDescription = "frequency",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(200.dp)
                 .clip(CircleShape)
         )
         Spacer(modifier = Modifier.height(20.dp))
+        
         var email by remember { mutableStateOf("") }
         var password by remember { mutableStateOf("") }
 
@@ -109,24 +117,22 @@ fun LoginScreen(navController: NavHostController){
 
         Text("you have typed $email")
         Spacer(modifier = Modifier.height(20.dp))
-        val context= LocalContext.current
-        val myauth= AuthViewModel(navController, context)
+
         Button(
-            onClick = {myauth.login(email,password)},
+            onClick = { authViewModel.login(email, password) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("LOGIN", fontSize = 24.sp)
         }
-        TextButton(onClick = {navController.navigate(ROUTE_REGISTER)}) {
+        
+        TextButton(onClick = { navController.navigate(ROUTE_REGISTER) }) {
             Text("Don't have an account? REGISTER")
         }
-
-
     }
-
 }
+
 @Preview(showBackground = true)
 @Composable
-fun loginscreenpreview(){
-     LoginScreen(navController = rememberNavController())
+fun LoginScreenPreview() {
+    LoginScreen(navController = rememberNavController())
 }

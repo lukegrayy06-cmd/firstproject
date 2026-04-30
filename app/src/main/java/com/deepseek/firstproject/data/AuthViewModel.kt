@@ -11,7 +11,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 
 class AuthViewModel(var navController: NavHostController, var context: Context) {
-    var mAuth = FirebaseAuth.getInstance()
+    // Use lazy initialization for FirebaseAuth to prevent crashes during Compose Previews
+    // where Firebase is not initialized.
+    private val mAuth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
     //register function
     fun signup(fullname: String, email: String, password: String, confirmpass: String) {
@@ -84,7 +86,7 @@ class AuthViewModel(var navController: NavHostController, var context: Context) 
         }
     }
 
-    //get current user
+    //get current user name
     fun getCurrentUserName(onResult: (String) -> Unit) {
         val userId = mAuth.currentUser?.uid
 
@@ -100,6 +102,22 @@ class AuthViewModel(var navController: NavHostController, var context: Context) 
             }
         } else {
             onResult("Guest")
+        }
+    }
+
+    // Get full user details
+    fun getUserDetails(onResult: (User?) -> Unit) {
+        val userId = mAuth.currentUser?.uid
+        if (userId != null) {
+            val ref = FirebaseDatabase.getInstance().getReference("Users/$userId")
+            ref.get().addOnSuccessListener { snapshot ->
+                val user = snapshot.getValue(User::class.java)
+                onResult(user)
+            }.addOnFailureListener {
+                onResult(null)
+            }
+        } else {
+            onResult(null)
         }
     }
 }
